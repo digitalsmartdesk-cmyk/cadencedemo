@@ -12,6 +12,7 @@ npm run build && npm start
 Set `NEXT_PUBLIC_SITE_URL` (default `https://cadence.work`) for canonical/OG URLs (`metadataBase`).
 
 ## Routes
+
 | Route | What |
 |---|---|
 | `/` | Redesigned home: hero, try-one, idea, who, how, chapters, what you receive, FAQ, closer |
