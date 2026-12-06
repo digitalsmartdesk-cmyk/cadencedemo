@@ -3,17 +3,17 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { SITE_URL, SITE_NAME, pageMeta } from "@/lib/meta";
+import { SITE_URL, SITE_NAME, pageMeta, withBase } from "@/lib/meta";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   icons: {
     icon: [
-      { url: "/favicon/favicon-32.svg", type: "image/svg+xml" },
-      { url: "/favicon/favicon-32-dark.svg", type: "image/svg+xml", media: "(prefers-color-scheme: dark)" },
+      { url: withBase("/favicon/favicon-32.svg"), type: "image/svg+xml" },
+      { url: withBase("/favicon/favicon-32-dark.svg"), type: "image/svg+xml", media: "(prefers-color-scheme: dark)" },
     ],
-    apple: [{ url: "/favicon/favicon-192.svg", type: "image/svg+xml" }],
+    apple: [{ url: withBase("/favicon/favicon-192.svg"), type: "image/svg+xml" }],
   },
   ...pageMeta({
     description:

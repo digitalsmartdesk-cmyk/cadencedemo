@@ -6,7 +6,7 @@ using `design/cadence-demo.html` as the visual/copy reference and `design/source
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run build && npm start
+npm run build   # static export to ./out (GitHub Pages workflow sets the base path)
 ```
 
 Set `NEXT_PUBLIC_SITE_URL` (default `https://cadence.work`) for canonical/OG URLs (`metadataBase`).
@@ -41,3 +41,7 @@ clinical decisions" positioning, the "choices are harder to flatter" premise (no
 ## Not verified
 Lighthouse scores were not run. Layout was checked for horizontal overflow at 360 / 768 / 1440px, and the full sit → sheet → portrait flow
 was exercised in headless Chromium. Fonts load from Google Fonts at runtime.
+
+## Hosting on GitHub Pages
+`.github/workflows/pages.yml` builds the static export and deploys it. In the repo: **Settings → Pages → Source: GitHub Actions**.
+The site is then at `https://<owner>.github.io/cadencedemo/`. For a custom domain, build without `NEXT_PUBLIC_BASE_PATH` and set `NEXT_PUBLIC_SITE_URL`.
