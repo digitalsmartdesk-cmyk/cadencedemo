@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="color-scheme" content="light"/>
+<title>Cadence — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --paper:#F8F6F1; --paper-2:#f2efe8; --forest:#243D16; --forest-d:#1a2e10;
+    --ink:#1c1c1a; --body:#3b3b35; --rule:#d8d4c7; --mute:#6b6b62; --soft:#8a8a7d;
+    --serif:"Cormorant Garamond",Georgia,serif;
+    --sans:"Helvetica Neue",Arial,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+  body{min-height:100vh;display:flex;flex-direction:column;font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--forest);outline-offset:3px}
+  [hidden]{display:none!important}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  /* progress hairline */
+  .progress{position:fixed;top:0;left:0;right:0;height:2px;background:transparent;z-index:20}
+  .progress .fill{height:100%;width:0;background:var(--forest);transition:width 300ms ease}
+
+  /* app shell */
+  .shell{border-bottom:1px solid var(--rule);padding:22px 40px;display:flex;align-items:baseline;justify-content:space-between;gap:20px}
+  .shell .mark{font-family:var(--serif);font-weight:500;font-size:26px;color:var(--forest);letter-spacing:.01em;line-height:1;text-decoration:none}
+  .shell nav{display:flex;gap:28px;font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+  .shell nav a{color:var(--mute);text-decoration:none;padding:4px 0;border-bottom:1px solid transparent}
+  .shell nav a:hover{color:var(--forest)}
+  .shell nav a.is-current{color:var(--forest);border-bottom-color:var(--forest)}
+  .shell nav a.is-off{opacity:.38;pointer-events:none}
+  .shell .tag{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);border:1px solid var(--rule);padding:3px 8px;border-radius:2px}
+
+  main{flex:1;display:flex;flex-direction:column}
+  .page{flex:1;padding:56px 40px 80px;display:flex;flex-direction:column}
+  .page-head{max-width:920px;margin:0 auto 28px;width:100%;display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
+  .page-head .forest{color:var(--forest)}
+  .page-head .dot{color:#c9c3b3;margin:0 10px}
+
+  /* shared type */
+  .kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);margin:0 0 40px}
+  .kicker .dot{color:#b9b3a1;margin:0 8px}
+  .heading{font-family:var(--serif);font-weight:400;font-style:italic;font-size:54px;line-height:1.05;letter-spacing:-.015em;margin:0 auto 22px;max-width:14ch;text-wrap:balance;outline:none}
+  .lede{font-family:var(--serif);font-size:19px;line-height:1.6;color:var(--body);margin:0 auto 44px;max-width:48ch;text-wrap:pretty}
+  .lede em{color:var(--ink)}
+  .meta{margin:28px 0 0;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--soft)}
+  .meta .dot{margin:0 8px;color:#c9c3b3}
+
+  .btn{display:inline-flex;align-items:baseline;gap:12px;font-family:var(--sans);font-size:12px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--paper);background:var(--forest);border:1px solid var(--forest);padding:16px 26px 15px;border-radius:2px;text-decoration:none;transition:background 160ms ease,transform 160ms ease,opacity 160ms}
+  .btn:hover{background:var(--forest-d)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.3;cursor:not-allowed}
+  .btn .arrow{font-family:var(--serif);font-style:italic;font-size:18px;letter-spacing:0;text-transform:none;transform:translateY(1px)}
+  .btn.ghost{background:transparent;color:var(--forest)}
+  .btn.ghost:hover{background:var(--paper-2)}
+  .linkbtn{background:none;border:0;padding:6px 0;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+  .linkbtn:hover{color:var(--forest)}
+
+  /* tick mark */
+  .ticks{width:92px;margin:0 auto 40px;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:14px;aspect-ratio:1/1}
+  .ticks i{display:block;width:1px;height:100%;background:var(--forest);opacity:.32;margin:0 auto;transition:opacity 300ms,width 300ms}
+  .ticks i.now{width:2px;opacity:1;height:110%;margin-top:-5%}
+  .ticks i.on{opacity:1;width:2px}
+
+  .center{max-width:640px;margin:0 auto;text-align:center;width:100%}
+
+  /* portrait w/ sittings */
+  .sittings{max-width:520px;margin:0 auto 40px;text-align:left;border-top:1px solid var(--rule)}
+  .sitting{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:18px 2px;border-bottom:1px solid var(--rule)}
+  .sitting .n{font-family:var(--serif);font-size:22px}
+  .sitting .d{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-top:4px}
+  .actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+  /* sit flow */
+  .sit{flex:1;display:flex;align-items:center;justify-content:center;padding:56px 24px 72px}
+  .sit-inner{width:100%;max-width:620px;animation:rise 420ms ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .chapter-num{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
+  .chapter-rule{width:36px;height:1px;background:var(--forest);margin:28px 0}
+  .chapter-h{font-family:var(--serif);font-style:italic;font-weight:400;font-size:48px;line-height:1.05;margin:0 0 14px;outline:none}
+  .chapter-sub{font-family:var(--serif);font-size:21px;color:var(--body);margin:0 0 44px}
+  .q-top{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:34px;gap:12px}
+  .q-text{font-family:var(--serif);font-size:32px;line-height:1.25;margin:0 0 34px;outline:none;text-wrap:balance}
+  .choices{display:grid;gap:12px}
+  .choice{text-align:left;background:transparent;border:1px solid var(--rule);border-radius:3px;padding:18px 22px;font-family:var(--serif);font-size:21px;line-height:1.35;transition:border-color 140ms,background 140ms}
+  .choice:hover{border-color:var(--forest);background:var(--paper-2)}
+  .choice[aria-pressed=true]{border-color:var(--forest);background:var(--forest);color:var(--paper)}
+  .scale-labels{display:flex;justify-content:space-between;gap:20px;font-family:var(--serif);font-style:italic;font-size:17px;color:var(--mute);margin-bottom:14px}
+  .scale-labels span:last-child{text-align:right}
+  .scale-btns{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .scale-btn{aspect-ratio:1/1.1;background:transparent;border:1px solid var(--rule);border-radius:3px;font-family:var(--mono);font-size:14px;transition:border-color 140ms,background 140ms}
+  .scale-btn:hover{border-color:var(--forest);background:var(--paper-2)}
+  .scale-btn[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:var(--paper)}
+  textarea.open{width:100%;min-height:104px;resize:none;background:transparent;border:0;border-bottom:1px solid var(--rule);padding:6px 0 12px;font-family:var(--serif);font-size:24px;line-height:1.4;color:var(--ink);border-radius:0}
+  textarea.open:focus{outline:none;border-bottom-color:var(--forest)}
+  textarea.open::placeholder{color:#a9a595;font-style:italic}
+  .rank{display:grid;gap:10px}
+  .rank-item{display:flex;align-items:center;gap:16px;border:1px solid var(--rule);border-radius:3px;padding:12px 14px 12px 20px;transition:border-color 140ms}
+  .rank-item .pos{font-family:var(--mono);font-size:12px;color:var(--forest);width:14px}
+  .rank-item .lab{flex:1;font-family:var(--serif);font-size:22px}
+  .rank-item button{width:34px;height:34px;background:transparent;border:1px solid var(--rule);border-radius:2px;font-size:13px;line-height:1;color:var(--mute)}
+  .rank-item button:hover:not(:disabled){border-color:var(--forest);color:var(--forest)}
+  .rank-item button:disabled{opacity:.25;cursor:default}
+  .rank-hint{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin:0 0 14px}
+  .q-nav{display:flex;align-items:center;gap:22px;margin-top:40px;flex-wrap:wrap}
+  .q-nav .spacer{flex:1}
+
+  /* choice sheet */
+  .sheet{max-width:720px;margin:0 auto;width:100%}
+  .sheet-title{font-family:var(--serif);font-style:italic;font-weight:400;font-size:52px;line-height:1.05;margin:0 0 12px;outline:none}
+  .sheet-sub{font-family:var(--serif);font-size:19px;line-height:1.6;color:var(--body);margin:0 0 20px;max-width:52ch}
+  .note{display:inline-block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);border:1px solid var(--rule);padding:6px 10px;border-radius:2px;margin-bottom:48px;line-height:1.6}
+  .chap{margin-bottom:56px}
+  .chap-label{display:flex;align-items:center;gap:16px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+  .chap-label::after{content:"";flex:1;height:1px;background:var(--rule)}
+  .chap-name{font-family:var(--serif);font-size:28px;color:var(--forest);margin:0 0 18px}
+  .entry{padding:22px 0;border-bottom:1px solid var(--rule)}
+  .entry:last-child{border-bottom:0}
+  .entry .q{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);line-height:1.7;margin-bottom:10px}
+  .entry .a{font-family:var(--serif);font-size:24px;line-height:1.35;margin-bottom:12px;overflow-wrap:anywhere}
+  .entry .o{font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.6;color:var(--body);border-left:1px solid var(--forest);padding-left:16px}
+  .entry .prev{margin-top:12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);line-height:1.7}
+  .entry .prev b{font-weight:500;color:var(--forest)}
+
+  /* home — v2 */
+  :root{--deep:#16260d;--sand:#ece7da;--ochre:#b8893a;--sage:#c9d6a8}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 40px;width:100%}
+  .shell{transition:background 240ms ease,border-color 240ms ease}
+  .shell.dark{background:var(--forest);border-bottom-color:rgba(248,246,241,.14)}
+  .shell.dark .mark{color:var(--paper)}
+  .shell.dark nav a{color:rgba(248,246,241,.62)}
+  .shell.dark nav a:hover,.shell.dark nav a.is-current{color:var(--paper)}
+  .shell.dark nav a.is-current{border-bottom-color:var(--paper)}
+  .shell.dark .tag{color:rgba(248,246,241,.6);border-color:rgba(248,246,241,.25)}
+  .band{padding:104px 0}
+  .band.sand{background:var(--sand)}
+  .band.forest{background:var(--forest);color:var(--paper)}
+  .band.deep{background:var(--deep);color:var(--paper)}
+  .eyebrow{display:flex;gap:14px;align-items:baseline;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);margin:0 0 28px}
+  .eyebrow b{font-family:var(--mono);font-weight:400;color:var(--ochre);letter-spacing:.08em}
+  .forest .eyebrow,.deep .eyebrow{color:rgba(248,246,241,.6)}
+  .display{font-family:var(--serif);font-weight:400;line-height:1.02;letter-spacing:-.02em;margin:0;text-wrap:balance;outline:none}
+  .display em{font-style:italic}
+  .h-xl{font-size:clamp(44px,5.6vw,80px)}
+  .h-lg{font-size:clamp(36px,4.6vw,62px)}
+  .h-md{font-size:clamp(30px,3.4vw,42px);line-height:1.1}
+  .copy{font-family:var(--serif);font-size:21px;line-height:1.6;color:var(--body);margin:0 0 18px;max-width:58ch;text-wrap:pretty}
+  .forest .copy,.deep .copy{color:rgba(248,246,241,.8)}
+  .btn.light{background:var(--paper);color:var(--forest);border-color:var(--paper)}
+  .btn.light:hover{background:#fff}
+  .btn.ghost-light{background:transparent;color:var(--paper);border-color:rgba(248,246,241,.4)}
+  .btn.ghost-light:hover{background:rgba(248,246,241,.08)}
+  .row-actions{display:flex;gap:14px;flex-wrap:wrap}
+
+  /* hero */
+  .hero2{padding:52px 0 0}
+  .hero2-grid{display:grid;grid-template-columns:1.55fr .75fr;gap:56px;align-items:center;padding-bottom:84px}
+  .hero2 h1{color:var(--paper)}
+  .hero2 h1 em{color:var(--sage)}
+  .hero2 .copy{margin:26px 0 32px;font-size:22px;max-width:48ch}
+  .rhythm{width:100%;max-width:300px;margin:0 0 0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:22px 14px;aspect-ratio:1/1.05}
+  .rhythm i{display:block;width:1px;height:100%;margin:0 auto;background:var(--sage);opacity:.55;transform-origin:center;animation:beat 3.6s ease-in-out infinite}
+  .rhythm i.now{width:2px;background:var(--ochre);opacity:1;animation:none}
+  @keyframes beat{0%,100%{transform:scaleY(.5);opacity:.28}40%{transform:scaleY(1);opacity:.95}}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(248,246,241,.16)}
+  .stat{padding:30px 0 36px 26px;border-left:1px solid rgba(248,246,241,.16)}
+  .stat:first-child{padding-left:0;border-left:0}
+  .stat b{display:block;font-family:var(--serif);font-weight:400;font-size:56px;line-height:1;color:var(--paper)}
+  .stat span{display:block;margin-top:12px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:rgba(248,246,241,.6)}
+
+  /* try one */
+  .try-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:72px;align-items:start}
+  .try-card{background:var(--sand);border:1px solid var(--rule);padding:34px 34px 30px}
+  .try-card .q-top{margin-bottom:22px}
+  .try-card .q-text{font-size:30px;margin-bottom:26px}
+  .try-card .choice{background:var(--paper)}
+  .try-card .choice[aria-pressed=true]{background:var(--forest)}
+  .try-obs{margin-top:24px;border-left:2px solid var(--ochre);padding:2px 0 2px 18px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.5;color:var(--ink);animation:rise 420ms ease both}
+  .try-foot{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}
+
+  /* idea + comparison */
+  .statement{max-width:18ch}
+  .two-copy{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:44px}
+  .compare{margin-top:64px;border-top:1px solid var(--ink)}
+  .cmp-row{display:grid;grid-template-columns:.6fr 1fr 1fr;gap:24px;padding:20px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+  .cmp-row .k{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}
+  .cmp-row .them{font-family:var(--serif);font-size:21px;color:var(--mute)}
+  .cmp-row .us{font-family:var(--serif);font-size:22px;color:var(--ink)}
+  .cmp-row.head{padding:14px 0}
+  .cmp-row.head .them,.cmp-row.head .us{font-family:var(--sans);font-size:10px;letter-spacing:.24em;text-transform:uppercase}
+  .cmp-row.head .us{color:var(--forest)}
+
+  /* who */
+  .persona{display:grid;grid-template-columns:170px 1.3fr 1fr;gap:36px;padding:38px 0;border-top:1px solid rgba(28,28,26,.28);align-items:baseline}
+  .persona:first-of-type{margin-top:48px}
+  .persona .who{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--forest)}
+  .persona .say{font-family:var(--serif);font-size:34px;line-height:1.16;letter-spacing:-.01em;text-wrap:balance}
+  .persona .gives{font-family:var(--serif);font-size:19px;line-height:1.55;color:var(--body)}
+  .notfor{margin-top:20px;background:var(--forest);color:var(--paper);padding:30px 34px;display:flex;gap:14px 34px;flex-wrap:wrap;align-items:baseline}
+  .notfor .lab{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(248,246,241,.6)}
+  .notfor span.n{font-family:var(--serif);font-style:italic;font-size:27px}
+
+  /* timeline */
+  .timeline{position:relative;margin-top:60px;display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+  .timeline::before{content:"";position:absolute;left:0;right:0;top:9px;height:1px;background:var(--forest);opacity:.35}
+  .tl{position:relative;padding-top:46px}
+  .tl::before{content:"";position:absolute;top:0;left:0;width:2px;height:19px;background:var(--forest)}
+  .tl.now::before{background:var(--ochre)}
+  .tl .when{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}
+  .tl h3{font-family:var(--serif);font-weight:400;font-size:42px;margin:0 0 12px;line-height:1;letter-spacing:-.01em}
+  .tl p{font-family:var(--serif);font-size:19px;line-height:1.55;color:var(--body);margin:0;max-width:34ch}
+
+  /* chapters */
+  .chap-ui{display:grid;grid-template-columns:.85fr 1.15fr;gap:56px;margin-top:52px;align-items:start}
+  .chap-tabs{border-top:1px solid rgba(248,246,241,.18)}
+  .chap-tab{display:grid;grid-template-columns:44px 1fr;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(248,246,241,.18);padding:22px 4px;color:rgba(248,246,241,.5);font-family:var(--serif);font-size:29px;line-height:1.1;align-items:baseline;transition:color 160ms,padding 200ms}
+  .chap-tab .r{font-family:var(--mono);font-size:12px;color:var(--ochre)}
+  .chap-tab:hover{color:var(--paper)}
+  .chap-tab[aria-selected=true]{color:var(--paper);padding-left:14px}
+  .chap-panel{border:1px solid rgba(248,246,241,.22);padding:42px 42px 46px;min-height:380px;animation:rise 360ms ease both}
+  .chap-panel .pn{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--ochre);margin-bottom:18px}
+  .chap-panel h3{font-family:var(--serif);font-style:italic;font-weight:400;font-size:52px;line-height:1.02;margin:0 0 10px;letter-spacing:-.015em}
+  .chap-panel .sub{font-family:var(--serif);font-size:23px;color:var(--sage);margin:0 0 26px}
+  .chap-panel .look{font-family:var(--serif);font-size:20px;line-height:1.6;color:rgba(248,246,241,.82);margin:0;max-width:46ch}
+  .chap-panel .sq{margin-top:34px;padding-top:24px;border-top:1px solid rgba(248,246,241,.18)}
+  .chap-panel .sq small{display:block;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:rgba(248,246,241,.55);margin-bottom:10px}
+  .chap-panel .sq div{font-family:var(--serif);font-style:italic;font-size:27px;line-height:1.3}
+  .formats{display:flex;flex-wrap:wrap;gap:8px;margin-top:40px}
+  .formats span{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(248,246,241,.7);border:1px solid rgba(248,246,241,.25);padding:7px 11px;border-radius:2px}
+
+  /* receive + compare */
+  .duo{display:grid;grid-template-columns:1fr 1.1fr;gap:28px;margin-top:56px;align-items:stretch}
+  .panel{border:1px solid var(--rule);background:#fbfaf6;padding:34px 30px 22px;position:relative}
+  .panel .ptag{position:absolute;top:-10px;left:22px;background:var(--paper);padding:0 10px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+  .panel .entry{padding:0 0 12px;border:0}
+  .pair-head{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);padding-bottom:12px;border-bottom:1px solid var(--rule)}
+  .pair-item{padding:16px 0;border-bottom:1px solid var(--rule)}
+  .pair-item:last-of-type{border-bottom:0}
+  .pair-item .pq{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .cell{font-family:var(--serif);font-size:19px;line-height:1.35;color:var(--mute)}
+  .cell.chg{color:var(--ink);border-left:2px solid var(--ochre);padding-left:12px}
+  .cell.chg::before{content:"Changed";display:block;font-family:var(--sans);font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--ochre);margin-bottom:5px}
+
+  /* faq */
+  .faq-grid{display:grid;grid-template-columns:.8fr 1.4fr;gap:72px;align-items:start}
+  details.faq{border-top:1px solid rgba(28,28,26,.28)}
+  details.faq:last-of-type{border-bottom:1px solid rgba(28,28,26,.28)}
+  details.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:baseline;padding:22px 2px;font-family:var(--serif);font-size:25px;line-height:1.3}
+  details.faq summary::-webkit-details-marker{display:none}
+  details.faq summary::after{content:"+";font-family:var(--mono);font-size:16px;color:var(--forest)}
+  details.faq[open] summary::after{content:"–"}
+  details.faq p{font-family:var(--serif);font-size:19px;line-height:1.6;color:var(--body);margin:0 0 24px;max-width:60ch;padding:0 2px}
+
+  /* closer */
+  .closer2{text-align:center;padding:120px 0 128px}
+  .closer2 .display{margin:0 auto 26px;max-width:12ch}
+  .closer2 .copy{margin:0 auto 38px;max-width:42ch}
+  .closer2 .mini{display:flex;justify-content:center;gap:12px;margin-bottom:44px}
+  .closer2 .mini i{display:block;width:1px;height:34px;background:var(--sage);opacity:.45}
+  .closer2 .mini i:nth-child(6){width:2px;background:var(--ochre);opacity:1}
+  .tips{list-style:none;margin:0 0 40px;padding:0;border-top:1px solid var(--rule)}
+  .tips li{font-family:var(--serif);font-size:19px;line-height:1.5;color:var(--body);padding:12px 0 12px 22px;border-bottom:1px solid var(--rule);position:relative}
+  .tips li::before{content:"";position:absolute;left:0;top:25px;width:10px;height:1px;background:var(--forest)}
+  .tips-h{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:0 0 12px}
+  .guide{border-left:1px solid var(--forest);padding:2px 0 2px 20px;margin:0 0 48px;max-width:60ch}
+  .guide h3{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);font-weight:400;margin:0 0 8px}
+  .guide p{font-family:var(--serif);font-size:19px;line-height:1.55;color:var(--body);margin:0}
+
+  footer.demo{border-top:1px solid var(--rule);padding:18px 40px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;line-height:1.7}
+
+  @media (max-width:640px){
+    .shell{padding:18px 20px;flex-wrap:wrap}
+    .shell nav{gap:18px;order:3;width:100%}
+    .page{padding:36px 20px 64px}
+    .heading{font-size:38px}
+    .lede{font-size:17px}
+    .ticks{width:76px;gap:11px;margin-bottom:32px}
+    .kicker{margin-bottom:32px}
+    .q-text{font-size:26px}
+    .chapter-h{font-size:38px}
+    .sheet-title{font-size:40px}
+    .scale-btns{gap:5px}
+    footer.demo{padding:16px 20px}
+    .wrap{padding:0 20px}
+    .band{padding:64px 0}
+    .hero2{padding:44px 0 0}
+    .hero2-grid{grid-template-columns:1fr;gap:36px;padding-bottom:48px}
+    .rhythm{max-width:150px;margin:0;gap:12px 8px}
+    .hero2 .copy{font-size:19px;margin:24px 0 30px}
+    .stats{grid-template-columns:1fr 1fr}
+    .stat{padding:22px 0 24px 18px}
+    .stat:nth-child(odd){padding-left:0;border-left:0}
+    .stat:nth-child(n+3){border-top:1px solid rgba(248,246,241,.16)}
+    .stat b{font-size:42px}
+    .try-grid,.chap-ui,.duo,.faq-grid,.two-copy{grid-template-columns:1fr;gap:32px}
+    .try-card{padding:24px 20px}
+    .try-card .q-text{font-size:25px}
+    .copy{font-size:18px}
+    .cmp-row{grid-template-columns:1fr 1fr;gap:8px 16px}
+    .cmp-row .k{grid-column:1/-1}
+    .cmp-row .them,.cmp-row .us{font-size:18px}
+    .cmp-row.head .k{display:none}
+    .persona{grid-template-columns:1fr;gap:12px;padding:28px 0}
+    .persona .say{font-size:28px}
+    .notfor{padding:22px 20px}
+    .notfor span.n{font-size:23px}
+    .timeline{grid-template-columns:1fr;gap:34px;margin-top:44px}
+    .timeline::before{display:none}
+    .chap-tab{font-size:24px;padding:16px 4px}
+    .chap-panel{padding:28px 22px 32px;min-height:0}
+    .chap-panel h3{font-size:38px}
+    .chap-panel .sq div{font-size:23px}
+    .panel{padding:30px 20px 18px}
+    details.faq summary{font-size:21px}
+    .closer2{padding:72px 0 80px}
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><div class="fill" id="pfill"></div></div>
+
+<header class="shell">
+  <a class="mark" href="#home">Cadence</a>
+  <nav aria-label="Primary">
+    <a href="#home" id="nav-home">About</a>
+    <a href="#portrait" id="nav-portrait">Portrait</a>
+    <a href="#sheet" id="nav-sheet">Choice Sheet</a>
+  </nav>
+  <span class="tag">Demo</span>
+</header>
+
+<main>
+  <!-- HOME -->
+  <div id="v-home" hidden>
+
+    <!-- hero -->
+    <section class="band forest hero2" style="padding-bottom:0">
+      <div class="wrap">
+        <div class="hero2-grid">
+          <div>
+            <p class="eyebrow">A reflective instrument for working life</p>
+            <h1 class="display h-xl" tabindex="-1">What your working life reveals about who you <em>actually</em> are.</h1>
+            <p class="copy">Cadence is a twenty-five-question sitting for people who have worked long enough to suspect they've changed, and want to see how. No score. No type. Your own choices, handed back with a quiet observation beside each.</p>
+            <div class="row-actions">
+              <a class="btn light" href="#sit">Try the demo <span class="arrow">→</span></a>
+              <button class="btn ghost-light" type="button" data-scroll="try">Try one question</button>
+            </div>
+          </div>
+          <div class="rhythm" id="rhythm" aria-hidden="true"></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>25</b><span>Choices</span></div>
+          <div class="stat"><b>~8</b><span>Minutes</span></div>
+          <div class="stat"><b>5</b><span>Chapters</span></div>
+          <div class="stat"><b>0</b><span>Scores</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- try one -->
+    <section class="band" id="try">
+      <div class="wrap try-grid">
+        <div>
+          <p class="eyebrow">Try one</p>
+          <h2 class="display h-lg">Feel it before you commit.</h2>
+          <p class="copy" style="margin-top:26px">This is the first question of the real thing. Choose one. Your sheet would carry what you picked, with a short observation beside it.</p>
+        </div>
+        <div class="try-card">
+          <div class="q-top"><span>Chapter I · Test of Tempo</span><span>Forced Choice</span></div>
+          <h3 class="q-text" style="margin-top:0">When the morning is yours to spend, you'd rather…</h3>
+          <div class="choices" id="try-opts" role="group" aria-label="Choose one"></div>
+          <div id="try-out" aria-live="polite"></div>
+          <div class="try-foot"><span>1 of 25 · about twenty seconds each</span><a class="linkbtn" href="#sit">Take the ten-question demo →</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- the idea -->
+    <section class="band sand" id="why">
+      <div class="wrap">
+        <p class="eyebrow"><b>01</b> The idea</p>
+        <h2 class="display h-xl statement">Quizzes tell you what you <em>are</em>. Cadence shows you what you <em>choose</em>.</h2>
+        <div class="two-copy">
+          <p class="copy">A personality quiz hands you a type: a label you can carry into a meeting but can't do much with. Cadence works the other way. It asks you to choose between two kinds of morning, two kinds of boundary, two ways of being seen.</p>
+          <p class="copy">The premise is that choices cost something, so they are harder to flatter than ratings of yourself. What you pick, and what you leave behind, becomes a record you can read back, and read again a year later.</p>
+        </div>
+        <div class="compare">
+          <div class="cmp-row head"><span class="k"></span><span class="them">A typical personality quiz</span><span class="us">Cadence</span></div>
+          <div class="cmp-row"><span class="k">It asks</span><span class="them">How you'd describe yourself</span><span class="us">What you'd actually choose</span></div>
+          <div class="cmp-row"><span class="k">You get</span><span class="them">A type or a score</span><span class="us">Your own answers, with an observation each</span></div>
+          <div class="cmp-row"><span class="k">It's for</span><span class="them">Once, to be labelled</span><span class="us">Again, to see what moved</span></div>
+          <div class="cmp-row"><span class="k">It tells you</span><span class="them">Who you are</span><span class="us">What your choices might be buying you, or costing you</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- who -->
+    <section class="band" id="who">
+      <div class="wrap">
+        <p class="eyebrow"><b>02</b> Who it's for</p>
+        <h2 class="display h-lg" style="max-width:20ch">Made for people with some history.</h2>
+        <p class="copy" style="margin-top:24px">Working adults past the first rungs, with enough years to have habits and enough doubt to question them. If you've outgrown quizzes that sort you into four colours, this is for you.</p>
+        <div class="persona"><span class="who">Mid-career</span><span class="say">You're good at the job and no longer sure it's yours.</span><span class="gives">Get a calmer read than a bad Sunday evening gives you.</span></div>
+        <div class="persona"><span class="who">New leaders</span><span class="say">You manage people now, and you're meeting habits you didn't know you had.</span><span class="gives">Keep a sheet from before the promotion. You'll want to compare it later.</span></div>
+        <div class="persona"><span class="who">At a turning point</span><span class="say">You're weighing a change of job, city or direction.</span><span class="gives">See what you choose when something has to give, then decide with that in view.</span></div>
+        <div class="notfor"><span class="lab">Cadence is</span><span class="n">not a score.</span><span class="n">not a type.</span><span class="n">not a hiring tool.</span><span class="n">not clinical.</span></div>
+      </div>
+    </section>
+
+    <!-- how -->
+    <section class="band sand" id="how">
+      <div class="wrap">
+        <p class="eyebrow"><b>03</b> How it works</p>
+        <h2 class="display h-lg" style="max-width:16ch">Sit once. Read it back. Return later.</h2>
+        <div class="timeline">
+          <div class="tl now"><div class="when">Day one · about 8 minutes</div><h3>Sit</h3><p>Twenty-five choices across five chapters. Do it alone, without looking anything up. There are no right answers.</p></div>
+          <div class="tl"><div class="when">Minutes later · by email</div><h3>Receive</h3><p>Your choice sheet: each of your answers with a short observation beside it. Nothing is scored or graded.</p></div>
+          <div class="tl"><div class="when">In a few months, or a year</div><h3>Return</h3><p>Sit again. Your Portrait keeps every sitting, and sheets from two dates sit side by side so you can see what moved.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- chapters -->
+    <section class="band forest" id="chapters">
+      <div class="wrap">
+        <p class="eyebrow"><b>04</b> What it asks</p>
+        <h2 class="display h-lg" style="max-width:20ch">Five chapters. Each looks at one side of how you work and live.</h2>
+        <div class="chap-ui">
+          <div class="chap-tabs" role="tablist" aria-label="Chapters" id="chap-tabs"></div>
+          <div class="chap-panel" id="chap-panel" role="tabpanel" aria-live="polite"></div>
+        </div>
+        <div class="formats" aria-label="Question formats"><span>Forced choice</span><span>Either / or</span><span>Scale 1–7</span><span>Open field</span><span>Ranked triplet</span></div>
+      </div>
+    </section>
+
+    <!-- receive -->
+    <section class="band" id="receive">
+      <div class="wrap">
+        <p class="eyebrow"><b>05</b> What you receive</p>
+        <h2 class="display h-lg" style="max-width:22ch">A sheet of your own answers. Then, a year on, a second one.</h2>
+        <p class="copy" style="margin-top:24px">Each observation is a mirror, not a verdict. It won't tell you what to do. The second sheet is where it pays off: the difference between the two is the self-knowledge.</p>
+        <div class="duo">
+          <div class="panel">
+            <span class="ptag">Your sheet · sample</span>
+            <div class="entry">
+              <div class="q">Chapter I · Test of Tempo · When the morning is yours to spend, you'd rather…</div>
+              <div class="a">Begin slowly and finish late.</div>
+              <div class="o">You protect the slow start, and pay for it at the other end of the day. That is a trade, not a flaw.</div>
+            </div>
+          </div>
+          <div class="panel">
+            <span class="ptag">Two sittings · illustrative</span>
+            <div class="pair-head"><span>Sitting 1 · Mar 2026</span><span>Sitting 2 · Dec 2026</span></div>
+            <div class="pair-item"><div class="pq">The morning</div><div class="pair"><div class="cell">Begin early and close everything before noon.</div><div class="cell chg">Begin slowly and finish late.</div></div></div>
+            <div class="pair-item"><div class="pq">Life now vs. what you imagined at twenty</div><div class="pair"><div class="cell">3 / 7</div><div class="cell chg">5 / 7</div></div></div>
+            <div class="pair-item"><div class="pq">Change tends to come…</div><div class="pair"><div class="cell">Steadily and deliberately.</div><div class="cell">Steadily and deliberately.</div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- faq -->
+    <section class="band sand" id="faq">
+      <div class="wrap faq-grid">
+        <div>
+          <p class="eyebrow"><b>06</b> Questions</p>
+          <h2 class="display h-lg">Before you begin.</h2>
+        </div>
+        <div>
+          <details class="faq"><summary>Is there a right answer?</summary><p>No. Answer as you are now, not as you'd like to be. The first instinct is usually the honest one.</p></details>
+          <details class="faq"><summary>Do I get a score or a type?</summary><p>No. Cadence gives you neither. You get your own answers back, each with a short observation, so there is nothing to pass or fail.</p></details>
+          <details class="faq"><summary>Is this a psychological test?</summary><p>It is a reflective tool, not a psychometric one. It doesn't claim to measure fixed traits. It records your choices so you can compare them over time, and it shouldn't be used for hiring or clinical decisions.</p></details>
+          <details class="faq"><summary>When should I sit again?</summary><p>In a few months, or a year. Sooner than that and little will have moved. The comparison between two sheets is where most of the value is.</p></details>
+          <details class="faq"><summary>Who sees my answers?</summary><p>In this demo, no one: nothing leaves your browser, and a refresh clears it. How the live product stores and protects answers is a policy to be written here before launch.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- closer -->
+    <section class="band deep closer2">
+      <div class="wrap">
+        <div class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 class="display h-xl">Ten choices. Two minutes.</h2>
+        <p class="copy">The demo is the short version: the same five chapters, and a sample sheet at the end.</p>
+        <a class="btn light" href="#sit">Try the demo <span class="arrow">→</span></a>
+      </div>
+    </section>
+  </div>
+
+  <!-- PORTRAIT -->
+  <section class="page" id="v-portrait" hidden>
+    <div class="page-head">
+      <div><span class="forest">Portrait</span><span class="dot">·</span><span id="crumb">no sittings yet</span></div>
+      <div id="today"></div>
+    </div>
+    <div class="center" id="portrait-body"></div>
+  </section>
+
+  <!-- SIT -->
+  <section class="sit" id="v-sit" hidden>
+    <div class="sit-inner" id="sit-root"></div>
+  </section>
+
+  <!-- SHEET -->
+  <section class="page" id="v-sheet" hidden>
+    <div class="sheet" id="sheet-body"></div>
+  </section>
+</main>
+
+<footer class="demo">
+  <span>Simplified demo · 10 of 25 questions · nothing is sent or saved</span>
+  <span>Observations are template text, not analysis</span>
+</footer>
+
+<script>
+(function(){
+  /* ── Content ─────────────────────────────────────────── */
+  const CHAPTERS = [
+    {num:"Chapter I",   name:"Test of Tempo",     sub:"How you move through a day."},
+    {num:"Chapter II",  name:"Test of Threshold", sub:"Where you draw the line."},
+    {num:"Chapter III", name:"Test of Mirror",    sub:"What you see when you look."},
+    {num:"Chapter IV",  name:"Test of Compass",   sub:"What you're pointed at."},
+    {num:"Chapter V",   name:"Test of Cadence",   sub:"The shape of your repeating."}
+  ];
+  const clip = (s,n=90)=> s.length>n ? s.slice(0,n-1).trim()+"…" : s;
+  const QUESTIONS = [
+    {ch:0,type:"forced",text:"When the morning is yours to spend, you'd rather…",
+      options:["Begin slowly and finish late.","Begin early and close everything before noon."],
+      obs:["You protect the slow start, and pay for it at the other end of the day. That is a trade, not a flaw.",
+           "You buy calm by closing things early. The morning is where you do your deciding."]},
+    {ch:0,type:"open",text:"The last thing that made you lose track of time.",placeholder:"Answer honestly.",
+      obs:a=>`“${clip(a)}” asked nothing of you except attention. The hours that vanish are often the ones you'd choose again.`},
+
+    {ch:1,type:"either",text:"A boundary works best when it's…",
+      options:["Quiet and consistent.","Named and defended."],
+      obs:["Consistency does your talking for you. People learn your limits without a speech.",
+           "You prefer a boundary that can be seen. Naming it costs you something, and you pay it."]},
+    {ch:1,type:"scale",text:"How comfortable are you sitting with someone else's disappointment?",lo:"it undoes me",hi:"it doesn't move me",
+      obs:v=> v<=2 ? "Other people's disappointment lands in you first. It is information; it needn't be an instruction."
+            : v<=5 ? "You can sit with it for a while, though not indefinitely. Most people can."
+            : "Disappointment passes through you quickly. Worth asking whether it also passes too quickly to learn from."},
+
+    {ch:2,type:"open",text:"One word a stranger has used about you that stuck.",placeholder:"One word.",
+      obs:a=>`A stranger had only a few minutes. “${clip(a,40)}” is what survived that short a look.`},
+    {ch:2,type:"forced",text:"You'd rather be seen as…",
+      options:["Interesting, not impressive.","Impressive, not interesting."],
+      obs:["You'd trade applause for curiosity. That tends to age well.",
+           "You'd rather be hard to ignore than easy to wonder about. Ask which audience that serves."]},
+
+    {ch:3,type:"scale",text:"How close is your life now to what you imagined at twenty?",lo:"completely different",hi:"exactly as planned",
+      obs:v=> v<=2 ? "Your life has outrun the plan. Nothing here says that is a loss."
+            : v<=5 ? "Parts of the plan held and parts were revised. That is the usual shape."
+            : "You are living close to what you drew up at twenty. Rare, and worth checking that you still want it."},
+    {ch:3,type:"ranked",text:"Order these by what you'd protect first.",items:["Time","Attention","Reputation"],
+      obs:o=>`You'd protect ${o[0].toLowerCase()} first and ${o[2].toLowerCase()} last. Your week probably already shows this.`},
+
+    {ch:4,type:"open",text:"Something you've done at least a hundred times this year.",placeholder:"A repeated act, however small.",
+      obs:a=>`“${clip(a)}” — a hundred small repetitions say more about you than any single decision.`},
+    {ch:4,type:"either",text:"Change, for you, tends to come…",
+      options:["Slowly, and then all at once.","Steadily and deliberately."],
+      obs:["You may feel nothing for a long time, then everything. The quiet stretch is part of the work.",
+           "You distrust sudden change, including your own. It makes you reliable, and sometimes late."]}
+  ];
+  const TYPE_LABEL = {forced:"Forced Choice",either:"Either / Or",scale:"Scale 1–7",open:"Open Field",ranked:"Ranked Triplet"};
+
+  /* ── State ───────────────────────────────────────────── */
+  const sittings = [];                       // [{date, answers}]
+  let draft = null;                          // {answers, i, touched}
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+  const fmt = d => d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+  const fmtShort = d => d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+
+  function ticks(filled, nowIdx){
+    const w = el("div","ticks"); w.setAttribute("aria-hidden","true");
+    for(let k=0;k<25;k++){
+      const i = document.createElement("i");
+      if(k<filled) i.className="on";
+      if(nowIdx===k) i.className="now";
+      w.appendChild(i);
+    }
+    return w;
+  }
+  function btn(label, cls, onclick, arrow){
+    const b = el("button","btn "+(cls||"")); b.type="button";
+    b.append(label+(arrow?" ":"")); if(arrow){ b.appendChild(el("span","arrow","→")); }
+    if(onclick) b.addEventListener("click", onclick);
+    return b;
+  }
+  function setProgress(p){ $("pfill").style.width = Math.round(p*100)+"%"; }
+  function focusHeading(root){ const h = root.querySelector("[tabindex='-1']"); if(h) h.focus({preventScroll:true}); window.scrollTo(0,0); }
+
+  function display(q, a){
+    if(q.type==="scale") return a+" / 7";
+    if(q.type==="open") return a;
+    if(q.type==="ranked") return a.map((x,i)=>(i+1)+" "+x).join("  ·  ");
+    return q.options[a];
+  }
+  function observe(q, a){
+    if(q.type==="forced"||q.type==="either") return q.obs[a];
+    return q.obs(a);
+  }
+
+  /* ── Router ──────────────────────────────────────────── */
+  function route(){
+    const h = (location.hash||"#home").replace("#","");
+    const name = ["home","portrait","sit","sheet"].includes(h.split("-")[0]) ? h : "home";
+    const base = name.split("-")[0];
+    if(base==="sheet" && !sittings.length){ location.replace("#portrait"); return; }
+    ["home","portrait","sit","sheet"].forEach(v=> $("v-"+v).hidden = v!==base);
+    $("nav-home").classList.toggle("is-current", base==="home");
+    document.querySelector(".shell").classList.toggle("dark", base==="home");
+    if(base==="home") window.scrollTo(0,0);
+    $("nav-portrait").classList.toggle("is-current", base==="portrait");
+    $("nav-sheet").classList.toggle("is-current", base==="sheet");
+    $("nav-sheet").classList.toggle("is-off", !sittings.length);
+    if(base!=="sit") setProgress(0);
+    if(base==="portrait") renderPortrait();
+    if(base==="sit") startSit();
+    if(base==="sheet") renderSheet(name==="sheet" ? sittings.length-1 : Math.min(sittings.length-1, Math.max(0, parseInt(name.split("-")[1],10)-1||0)));
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ── Portrait ────────────────────────────────────────── */
+  function renderPortrait(){
+    const root = $("portrait-body"); root.replaceChildren();
+    $("today").textContent = fmt(new Date());
+    const n = sittings.length;
+    $("crumb").textContent = n ? (n+" sitting"+(n>1?"s":"")) : "no sittings yet";
+
+    const k = el("p","kicker"); k.append("Your Portrait ", el("span","dot","·"), n?" Sitting recorded":" Awaiting first sitting");
+    root.appendChild(k);
+    root.appendChild(n ? ticks(QUESTIONS.length) : ticks(0,12));
+
+    const h = el("h1","heading", n ? "Your portrait is taking shape." : "Your portrait starts here.");
+    h.tabIndex=-1; root.appendChild(h);
+
+    const p = el("p","lede");
+    if(!n){
+      p.append("Complete Cadence to see your choice sheet. Return in a few months or a year to retake — ", el("em",null,"the comparison between two sheets is where the most important self-knowledge lives."));
+      root.appendChild(p);
+      const a = el("a","btn"); a.href="#sit"; a.append("Begin Cadence ", el("span","arrow","→")); root.appendChild(a);
+      const m = el("p","meta"); m.append("10 choices in this demo ", el("span","dot","·"), " ~2 minutes ", el("span","dot","·"), " No score"); root.appendChild(m);
+    } else {
+      p.append(n===1 ? "One sheet is a snapshot. " : "Two sheets, side by side. ", el("em", null, n===1 ? "Retake it later and the comparison begins." : "Open the latest to see what moved."));
+      root.appendChild(p);
+      const list = el("div","sittings");
+      sittings.forEach((s,i)=>{
+        const row = el("div","sitting");
+        const left = el("div"); left.appendChild(el("div","n","Sitting "+(i+1))); left.appendChild(el("div","d",fmtShort(s.date)));
+        const a = el("a","linkbtn","View sheet →"); a.href = "#sheet-"+(i+1);
+        row.append(left,a); list.appendChild(row);
+      });
+      root.appendChild(list);
+      const acts = el("div","actions");
+      const open = el("a","btn"); open.href="#sheet"; open.append("Latest sheet ", el("span","arrow","→"));
+      const again = el("a","btn ghost"); again.href="#sit"; again.textContent="Retake";
+      acts.append(open, again); root.appendChild(acts);
+    }
+    window.scrollTo(0,0);
+  }
+
+  /* ── Sitting flow ────────────────────────────────────── */
+  function startSit(){
+    draft = {answers:new Array(QUESTIONS.length).fill(null), i:0, touched:{}};
+    showIntro();
+  }
+  function sitRoot(){ const r=$("sit-root"); r.replaceChildren(); r.style.animation="none"; r.offsetHeight; r.style.animation=""; return r; }
+
+  function showIntro(){
+    const r = sitRoot(); setProgress(0);
+    const k = el("p","kicker","The Choice Sheet · Ten questions"); k.style.textAlign="left";
+    const h = el("h1","heading","What your choices say about you."); h.tabIndex=-1; h.style.margin="0 0 22px"; h.style.maxWidth="16ch";
+    const p = el("p","lede"); p.style.margin="0 0 44px";
+    p.style.margin="0 0 32px";
+    p.append("Ten questions across five chapters. No score. No advice. Only your answers — and what they quietly observe. It takes about two minutes here; eight in the full version.");
+    const th = el("p","tips-h","How to sit"); th.style.textAlign="left";
+    const tips = el("ul","tips");
+    ["Answer as you are now, not as you'd like to be.","Trust the first instinct. It is usually the honest one.","Do it alone, and don't look anything up. Nothing here can be.","You'll get your answers back as a choice sheet, to compare with a later sitting."]
+      .forEach(t=>tips.appendChild(el("li",null,t)));
+    r.append(k,h,p,th,tips, btn("Begin","",()=>showChapter(0),true));
+    focusHeading(r);
+  }
+  function showChapter(ci, then){
+    const r = sitRoot(); const c = CHAPTERS[ci];
+    r.append(el("div","chapter-num",c.num), el("div","chapter-rule"));
+    const h = el("h2","chapter-h",c.name); h.tabIndex=-1;
+    r.append(h, el("p","chapter-sub",c.sub), btn("Continue","",()=>showQuestion(draft.i),true));
+    focusHeading(r);
+  }
+  function showQuestion(i){
+    draft.i = i;
+    const q = QUESTIONS[i], r = sitRoot(), c = CHAPTERS[q.ch];
+    setProgress(i/QUESTIONS.length);
+    const top = el("div","q-top"); top.append(el("span",null,c.num+" · "+c.name), el("span",null,TYPE_LABEL[q.type]));
+    const t = el("h2","q-text",q.text); t.tabIndex=-1;
+    const input = el("div");
+    const next = btn(i===QUESTIONS.length-1?"Finish":"Continue","",()=>advance(),true);
+    const enable = ()=>{ next.disabled = draft.answers[i]===null; };
+
+    if(q.type==="forced"||q.type==="either"){
+      input.className="choices"; input.setAttribute("role","group"); input.setAttribute("aria-label","Choose one");
+      q.options.forEach((o,k)=>{
+        const b = el("button","choice",o); b.type="button"; b.setAttribute("aria-pressed", String(draft.answers[i]===k));
+        b.addEventListener("click",()=>{ draft.answers[i]=k; input.querySelectorAll(".choice").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); enable(); });
+        input.appendChild(b);
+      });
+    } else if(q.type==="scale"){
+      const lab = el("div","scale-labels"); lab.append(el("span",null,q.lo), el("span",null,q.hi));
+      const row = el("div","scale-btns"); row.setAttribute("role","group"); row.setAttribute("aria-label","1 to 7");
+      for(let v=1;v<=7;v++){
+        const b = el("button","scale-btn",String(v)); b.type="button"; b.setAttribute("aria-pressed", String(draft.answers[i]===v));
+        b.addEventListener("click",()=>{ draft.answers[i]=v; row.querySelectorAll(".scale-btn").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); enable(); });
+        row.appendChild(b);
+      }
+      input.append(lab,row);
+    } else if(q.type==="open"){
+      const ta = el("textarea","open"); ta.placeholder=q.placeholder||""; ta.rows=3; ta.setAttribute("aria-label",q.text); ta.maxLength=300;
+      if(draft.answers[i]) ta.value = draft.answers[i];
+      ta.addEventListener("input",()=>{ draft.answers[i]=ta.value.trim()||null; enable(); });
+      ta.addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)&&!next.disabled) advance(); });
+      input.appendChild(ta);
+    } else if(q.type==="ranked"){
+      let order = draft.answers[i] ? [...draft.answers[i]] : [...q.items];
+      const hint = el("p","rank-hint","First is what you'd protect first");
+      const list = el("div","rank");
+      const keep = el("button","linkbtn","Keep this order"); keep.type="button";
+      const commit = ()=>{ draft.answers[i]=[...order]; enable(); };
+      const paint = ()=>{
+        list.replaceChildren();
+        order.forEach((lab,pos)=>{
+          const row = el("div","rank-item");
+          const up = el("button",null,"↑"); up.type="button"; up.disabled = pos===0; up.setAttribute("aria-label","Move "+lab+" up");
+          const dn = el("button",null,"↓"); dn.type="button"; dn.disabled = pos===order.length-1; dn.setAttribute("aria-label","Move "+lab+" down");
+          up.addEventListener("click",()=>{ [order[pos-1],order[pos]]=[order[pos],order[pos-1]]; commit(); paint(); });
+          dn.addEventListener("click",()=>{ [order[pos+1],order[pos]]=[order[pos],order[pos+1]]; commit(); paint(); });
+          row.append(el("span","pos",String(pos+1)), el("span","lab",lab), up, dn);
+          list.appendChild(row);
+        });
+      };
+      keep.addEventListener("click",commit);
+      paint(); input.append(hint,list);
+      input.appendChild(Object.assign(el("div"),{style:"margin-top:12px"})).appendChild(keep);
+    }
+
+    const nav = el("div","q-nav");
+    const sp = el("span","spacer");
+    nav.append(next);
+    if(i>0){ const back = el("button","linkbtn","← Back"); back.type="button"; back.addEventListener("click",()=>showQuestion(i-1)); nav.append(back); }
+    nav.append(sp, el("span","meta",(i+1)+" of "+QUESTIONS.length));
+    nav.lastChild.style.margin="0";
+    r.append(top,t,input,nav);
+    enable();
+    focusHeading(r);
+  }
+  function advance(){
+    const i = draft.i;
+    if(draft.answers[i]===null) return;
+    const n = i+1;
+    if(n>=QUESTIONS.length){ finish(); return; }
+    draft.i = n;
+    if(QUESTIONS[n].ch !== QUESTIONS[i].ch) showChapter(QUESTIONS[n].ch);
+    else showQuestion(n);
+  }
+  function finish(){
+    sittings.push({date:new Date(), answers:[...draft.answers]});
+    $("nav-sheet").classList.remove("is-off");
+    setProgress(1);
+    const r = sitRoot();
+    const wrap = el("div"); wrap.style.textAlign="center";
+    wrap.appendChild(ticks(QUESTIONS.length));
+    const h = el("h2","heading","Your sitting is complete."); h.tabIndex=-1; wrap.appendChild(h);
+    const p = el("p","lede");
+    p.append("In the full product, your choice sheet arrives by email. In this demo it is one click away. ", el("em",null,"Return in a few months or a year to retake — the comparison between two sheets is where the most important self-knowledge lives."));
+    wrap.appendChild(p);
+    const acts = el("div","actions");
+    const a = el("a","btn"); a.href="#sheet-"+sittings.length; a.append("See your sheet ", el("span","arrow","→"));
+    const b = el("a","btn ghost"); b.href="#portrait"; b.textContent="Portrait";
+    acts.append(a,b); wrap.appendChild(acts);
+    const m = el("p","meta"); m.append("10 choices ", el("span","dot","·"), " No score ", el("span","dot","·"), " No grade"); wrap.appendChild(m);
+    r.appendChild(wrap);
+    focusHeading(r);
+  }
+
+  /* ── Choice sheet ────────────────────────────────────── */
+  function renderSheet(idx){
+    const root = $("sheet-body"); root.replaceChildren();
+    const s = sittings[idx], prev = idx>0 ? sittings[idx-1] : null;
+    const t = el("h1","sheet-title","Your Choice Sheet"); t.tabIndex=-1;
+    root.append(t, el("p","sheet-sub", "Sitting "+(idx+1)+" · "+fmt(s.date)+". Ten choices, and a quiet observation beside each. No score, no advice."));
+    root.appendChild(el("div","note","Demo — observations are generated from simple templates, not analysis"));
+    const gd = el("div","guide");
+    gd.append(el("h3",null,"How to read this sheet"), el("p",null,"Each observation is a mirror, not a verdict. Notice which ones you'd argue with; those are usually the most useful. Keep the sheet, and sit again in a few months to see what has moved."));
+    root.appendChild(gd);
+
+    CHAPTERS.forEach((c,ci)=>{
+      const sec = el("section","chap");
+      sec.append(el("div","chap-label",c.num), el("h2","chap-name",c.name));
+      QUESTIONS.forEach((q,qi)=>{
+        if(q.ch!==ci) return;
+        const e = el("div","entry");
+        e.append(el("div","q",q.text), el("div","a",display(q,s.answers[qi])), el("div","o",observe(q,s.answers[qi])));
+        if(prev){
+          const a0 = display(q,prev.answers[qi]), a1 = display(q,s.answers[qi]);
+          const pv = el("div","prev");
+          if(a0===a1) pv.append(el("b",null,"Unchanged"), " since sitting "+idx);
+          else { pv.append(el("b",null,"Changed"), " — sitting "+idx+": "+clip(a0,60)); }
+          e.appendChild(pv);
+        }
+        sec.appendChild(e);
+      });
+      root.appendChild(sec);
+    });
+
+    const acts = el("div","actions");
+    const back = el("a","btn ghost"); back.href="#portrait"; back.textContent="Portrait";
+    const again = el("a","btn"); again.href="#sit"; again.append("Retake ", el("span","arrow","→"));
+    acts.append(back,again); root.appendChild(acts);
+    focusHeading(root);
+  }
+
+  /* home: rhythm, try-one, chapter tabs, scroll buttons */
+  (function(){
+    const rh = $("rhythm");
+    for(let k=0;k<25;k++){
+      const i=document.createElement("i"); const row=Math.floor(k/5), col=k%5;
+      if(k===12) i.className="now"; else i.style.animationDelay=(col*0.2+row*0.07)+"s";
+      rh.appendChild(i);
+    }
+
+    const q0 = QUESTIONS[0], opts = $("try-opts"), out = $("try-out");
+    q0.options.forEach((o,k)=>{
+      const b = el("button","choice",o); b.type="button"; b.setAttribute("aria-pressed","false");
+      b.addEventListener("click",()=>{
+        opts.querySelectorAll(".choice").forEach(x=>x.setAttribute("aria-pressed","false"));
+        b.setAttribute("aria-pressed","true");
+        out.replaceChildren(el("div","try-obs",q0.obs[k]));
+      });
+      opts.appendChild(b);
+    });
+
+    const CH = [
+      {r:"I",   name:"Test of Tempo",     sub:"How you move through a day.",         look:"How you spend and sequence your time: when you start, what you finish, and what pulls you under.", q:"When the morning is yours to spend, you'd rather…"},
+      {r:"II",  name:"Test of Threshold", sub:"Where you draw the line.",            look:"What you accept and what you refuse: your boundaries, and how you sit with other people's disappointment.", q:"A thing you used to tolerate and no longer will."},
+      {r:"III", name:"Test of Mirror",    sub:"What you see when you look.",         look:"The gap between how you present and how you are seen, and which version of yourself you trust.", q:"One word a stranger has used about you that stuck."},
+      {r:"IV",  name:"Test of Compass",   sub:"What you're pointed at.",             look:"What you want, what you'd protect first, and how close your life is to the one you imagined.", q:"If you had to choose now: depth, or breadth?"},
+      {r:"V",   name:"Test of Cadence",   sub:"The shape of your repeating.",        look:"The habits and rhythms that recur in your week, and the way change tends to arrive for you.", q:"Something you've done at least a hundred times this year."}
+    ];
+    const tabs = $("chap-tabs"), panel = $("chap-panel");
+    function pick(n){
+      tabs.querySelectorAll(".chap-tab").forEach((t,i)=>t.setAttribute("aria-selected", String(i===n)));
+      const c = CH[n]; panel.replaceChildren();
+      panel.style.animation="none"; panel.offsetHeight; panel.style.animation="";
+      const sq = el("div","sq"); sq.append(el("small",null,"Sample question"), el("div",null,"“"+c.q+"”"));
+      panel.append(el("div","pn","Chapter "+c.r), el("h3",null,c.name), el("p","sub",c.sub), el("p","look",c.look), sq);
+    }
+    CH.forEach((c,n)=>{
+      const t = el("button","chap-tab"); t.type="button"; t.setAttribute("role","tab");
+      t.append(el("span","r",c.r), el("span",null,c.name));
+      t.addEventListener("click",()=>pick(n)); tabs.appendChild(t);
+    });
+    pick(0);
+
+    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll("[data-scroll]").forEach(b=>b.addEventListener("click",()=>{
+      const target = $(b.dataset.scroll); if(target) target.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
+    }));
+  })();
+
+  route();
+})();
+</script>
+</body>
+</html>
