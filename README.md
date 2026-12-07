@@ -42,6 +42,10 @@ clinical decisions" positioning, the "choices are harder to flatter" premise (no
 Lighthouse scores were not run. Layout was checked for horizontal overflow at 360 / 768 / 1440px, and the full sit → sheet → portrait flow
 was exercised in headless Chromium. Fonts load from Google Fonts at runtime.
 
-## Hosting on GitHub Pages
-`.github/workflows/pages.yml` builds the static export and deploys it. In the repo: **Settings → Pages → Source: GitHub Actions**.
-The site is then at `https://<owner>.github.io/cadencedemo/`. For a custom domain, build without `NEXT_PUBLIC_BASE_PATH` and set `NEXT_PUBLIC_SITE_URL`.
+## Hosting on GitHub Pages (custom domain)
+`.github/workflows/pages.yml` builds the static export and deploys it to `https://cadence.quizykoo.online/`.
+One-time setup:
+1. **DNS** (at the registrar for `quizykoo.online`): add a `CNAME` record, host `cadence`, value `digitalsmartdesk-cmyk.github.io`.
+2. Repo **Settings → Pages**: Source = **GitHub Actions**; Custom domain = `cadence.quizykoo.online`; then tick **Enforce HTTPS** once the certificate is issued.
+
+To host at `https://<owner>.github.io/cadencedemo/` instead, build with `NEXT_PUBLIC_BASE_PATH=/cadencedemo` and `NEXT_PUBLIC_SITE_URL=https://<owner>.github.io`.
